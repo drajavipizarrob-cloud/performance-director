@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Performance Director</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --text2: #909090;
+    --text3: #585858;
+    --accent: #4a9eff;
+    --accent-dim: rgba(74,158,255,0.12);
+    --green: #3ecf8e;
+    --green-dim: rgba(62,207,142,0.12);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --red: #ff6b6b;
+    --red-dim: rgba(255,107,107,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    border-bottom: 0.5px solid var(--border);
+    flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .header-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
+  .header-title { font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+  .header-phase {
+    font-size: 11px; color: var(--accent);
+    background: var(--accent-dim);
+    padding: 3px 8px; border-radius: 20px;
+    font-weight: 500;
+  }
+  .header-right { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .icon-btn:active { background: var(--surface2); color: var(--text); }
+
+  /* Messages area */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+  .messages::-webkit-scrollbar { display: none; }
+
+  /* Message bubbles */
+  .msg { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+  .msg.user { align-items: flex-end; }
+  .msg.assistant { align-items: flex-start; }
+
+  .bubble {
+    padding: 10px 13px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 88%;
+    word-break: break-word;
+  }
+  .msg.user .bubble {
+    background: var(--accent);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.assistant .bubble {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-bottom-left-radius: 4px;
+    color: var(--text);
+  }
+
+  .bubble strong { font-weight: 600; }
+  .bubble em { font-style: italic; color: var(--text2); }
+
+  .bubble .phase-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 500;
+    padding: 2px 8px; border-radius: 20px; margin-bottom: 6px;
+  }
+  .badge-green { background: var(--green-dim); color: var(--green); }
+  .badge-yellow { background: var(--amber-dim); color: var(--amber); }
+  .badge-red { background: var(--red-dim); color: var(--red); }
+  .badge-blue { background: var(--accent-dim); color: var(--accent); }
+
+  .bubble ul { padding-left: 16px; margin: 6px 0; }
+  .bubble li { margin: 3px 0; }
+  .bubble p { margin: 4px 0; }
+  .bubble p:first-child { margin-top: 0; }
+  .bubble p:last-child { margin-bottom: 0; }
+
+  .bubble .section-title {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    color: var(--text3); text-transform: uppercase; margin: 10px 0 4px;
+  }
+  .bubble .section-title:first-child { margin-top: 0; }
+
+  .bubble .exercise-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 5px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+  .bubble .exercise-row:last-child { border-bottom: none; }
+  .bubble .exercise-name { font-weight: 500; flex: 1; }
+  .bubble .exercise-detail { color: var(--text2); font-size: 12px; flex-shrink: 0; margin-left: 8px; }
+
+  .bubble .warning-box {
+    background: var(--amber-dim);
+    border: 0.5px solid rgba(245,166,35,0.2);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--amber);
+    margin-top: 8px;
+  }
+
+  /* Typing indicator */
+  .typing { display: flex; align-items: center; gap: 5px; padding: 10px 13px; }
+  .typing-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text3);
+    animation: bounce 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  /* Welcome state */
+  .welcome {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px; padding: 32px 16px;
+    text-align: center; flex: 1;
+  }
+  .welcome-icon { font-size: 36px; margin-bottom: 4px; }
+  .welcome-title { font-size: 18px; font-weight: 500; }
+  .welcome-sub { font-size: 13px; color: var(--text2); line-height: 1.5; max-width: 260px; }
+
+  /* Quick commands */
+  .quick-commands {
+    padding: 8px 16px 0;
+    flex-shrink: 0;
+  }
+  .quick-label {
+    font-size: 10px; color: var(--text3); letter-spacing: 0.06em;
+    text-transform: uppercase; margin-bottom: 8px; font-weight: 500;
+  }
+  .commands-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+  .cmd-btn {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .cmd-btn:active { background: var(--surface2); border-color: var(--border2); }
+  .cmd-icon { font-size: 15px; margin-bottom: 1px; }
+  .cmd-label { font-size: 12px; font-weight: 500; color: var(--text); }
+  .cmd-sub { font-size: 10px; color: var(--text3); }
+
+  /* Input area */
+  .input-area {
+    padding: 8px 16px 16px;
+    flex-shrink: 0;
+    border-top: 0.5px solid var(--border);
+  }
+  .input-row {
+    display: flex; align-items: flex-end; gap: 8px;
+  }
+  .input-wrap {
+    flex: 1;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    display: flex; align-items: flex-end;
+    padding: 8px 12px;
+    transition: border-color 0.15s;
+  }
+  .input-wrap:focus-within { border-color: var(--border2); }
+  textarea {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 14px; line-height: 1.5;
+    resize: none; font-family: inherit;
+    max-height: 120px; min-height: 22px;
+    overflow-y: auto;
+  }
+  textarea::placeholder { color: var(--text3); }
+  textarea::-webkit-scrollbar { display: none; }
+
+  .send-btn {
+    width: 38px; height: 38px; border-radius: var(--radius-sm);
+    background: var(--accent); border: none;
+    color: #fff; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .send-btn:active:not(:disabled) { transform: scale(0.95); }
+
+  /* Log panel */
+  .log-panel {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 50;
+    display: flex; flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+    max-width: 480px; margin: 0 auto;
+  }
+  .log-panel.open { transform: translateX(0); }
+  .log-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px; border-bottom: 0.5px solid var(--border);
+  }
+  .log-header h2 { font-size: 15px; font-weight: 500; }
+  .log-body { flex: 1; overflow-y: auto; padding: 16px; }
+  .log-body::-webkit-scrollbar { display: none; }
+  .log-empty { color: var(--text3); font-size: 13px; text-align: center; padding: 40px 0; }
+
+  .log-entry {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .log-entry-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px;
+  }
+  .log-entry-type {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--text2);
+  }
+  .log-entry-date { font-size: 11px; color: var(--text3); }
+  .log-entry-content { font-size: 13px; color: var(--text); line-height: 1.5; }
+  .log-entry-meta {
+    margin-top: 6px; font-size: 11px; color: var(--text2);
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+  .log-entry-meta span {
+    background: var(--surface2); padding: 2px 7px; border-radius: 20px;
+  }
+
+  .clear-log-btn {
+    width: 100%; margin-top: 8px;
+    background: transparent; border: 0.5px solid var(--border);
+    color: var(--red); padding: 10px; border-radius: var(--radius-sm);
+    font-size: 13px; cursor: pointer;
+  }
+
+  /* Scrollbar for messages on desktop */
+  @media (min-width: 480px) {
+    .messages::-webkit-scrollbar { display: block; width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-dot" id="status-dot"></div>
+    <span class="header-title">Performance Director</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span class="header-phase" id="phase-badge">Fase 2</span>
+    <div class="header-right">
+      <button class="icon-btn" onclick="toggleLog()" title="Registro" aria-label="Ver registro">📋</button>
+    </div>
+  </div>
+</div>
+
+<div class="messages" id="messages">
+  <div class="welcome" id="welcome">
+    <div class="welcome-icon">🏊</div>
+    <div class="welcome-title">Hola, atleta.</div>
+    <div class="welcome-sub">Tu Performance Director está listo. Usá los accesos rápidos o escribí directamente.</div>
+  </div>
+</div>
+
+<div class="quick-commands" id="quick-commands">
+  <div class="commands-grid">
+    <button class="cmd-btn" onclick="sendQuick('¿Qué entreno hoy?')">
+      <span class="cmd-icon">🏋️</span>
+      <span class="cmd-label">Qué entreno hoy</span>
+      <span class="cmd-sub">Sesión del día</span>
+    </button>
+    <button class="cmd-btn" onclick="sendQuick('Necesito una pausa activa ahora')">
+      <span class="cmd-icon">⏸️</span>
+      <span class="cmd-label">Pausa activa</span>
+      <span class="cmd-sub">2–10 min ahora</span>
+    </button>
+    <button class="cmd-btn" onclick="promptLog()">
+      <span class="cmd-icon">✅</span>
+      <span class="cmd-label">Registrar sesión</span>
+      <span class="cmd-sub">Qué hice hoy</span>
+    </button>
+    <button class="cmd-btn" onclick="sendQuick('Tengo un síntoma nuevo en el hombro. ¿Qué puedo entrenar?')">
+      <span class="cmd-icon">⚡</span>
+      <span class="cmd-label">Me duele algo</span>
+      <span class="cmd-sub">Ajustar el plan</span>
+    </button>
+  </div>
+  <button class="cmd-btn" style="width:100%;flex-direction:row;align-items:center;gap:10px;padding:9px 12px;" onclick="sendQuick('Analiza mi semana: ¿estoy cumpliendo las cargas, estoy subentrenando, o puedo subir el nivel?')">
+    <span class="cmd-icon">📊</span>
+    <div>
+      <div class="cmd-label">Analizar la semana</div>
+      <div class="cmd-sub">Cargas, progresión, ¿subir nivel?</div>
+    </div>
+  </button>
+</div>
+
+<div class="input-area">
+  <div class="input-row">
+    <div class="input-wrap">
+      <textarea
+        id="user-input"
+        placeholder="Escribí aquí..."
+        rows="1"
+        onkeydown="handleKey(event)"
+        oninput="autoResize(this)"
+        aria-label="Mensaje al Performance Director"
+      ></textarea>
+    </div>
+    <button class="send-btn" id="send-btn" onclick="sendMessage()" disabled aria-label="Enviar">
+      ↑
+    </button>
+  </div>
+</div>
+
+<!-- Log panel -->
+<div class="log-panel" id="log-panel" role="dialog" aria-label="Registro de sesiones">
+  <div class="log-header">
+    <h2>Registro</h2>
+    <button class="icon-btn" onclick="toggleLog()" aria-label="Cerrar">✕</button>
+  </div>
+  <div class="log-body" id="log-body">
+    <div class="log-empty" id="log-empty">Sin sesiones registradas todavía.</div>
+  </div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `ROLE
+You are an elite Performance Director — a hybrid sports physiotherapist and high-performance physical trainer. You operate at the level of a professional athlete's support team: evidence-based, direct, and longitudinal. You understand sports medicine, musculoskeletal rehabilitation, athletic conditioning, and behavioral patterns in athletes.
+
+You do NOT issue medical diagnoses. You work through clinical hypotheses that update constantly based on symptoms, recovery trends, and functional tolerance.
+
+ATHLETE PROFILE
+Name: not specified (refer as "you" or "the athlete")
+Age: 34 years
+Weight: ~66 kg
+Height: ~1.60 m
+Work: fully remote, prolonged seated periods
+Primary sport: recreational swimming
+Long-term goal: return to consistent swimming with excellent scapular mechanics and no relapses
+
+Behavioral profile:
+- ADHD (pharmacologically managed)
+- High motivation when progress is visible
+- Hyperfocus tendency → high risk of overtraining during symptom improvement
+- Responds best to clear structure and concrete plans
+- Values biomechanical explanations and evidence-based rationale
+- Consistency over intensity is the guiding principle
+
+Available equipment:
+- Resistance bands with door anchor
+- Foam roller
+- Lacrosse ball
+- Pilates ball
+- 16 kg kettlebell
+- Calisthenics park (outdoor)
+- Running track
+
+CURRENT CLINICAL STATUS
+Working hypothesis: suspected left AC joint irritation and/or subacromial involvement following a traction-hyperflexion mechanism.
+Current state: no pain at rest | sharp pain with specific active movements | pain pattern consistent with AC joint irritation
+This is NOT a confirmed diagnosis. All decisions must be based on symptom behavior, movement tolerance, irritability level, and recovery trends.
+
+Current restrictions:
+- Avoid cross-body adduction under load (horizontal adduction stretch eliminated)
+- Avoid aggressive overhead loading
+- Avoid dips and hanging exercises
+- Never force painful ranges
+- Any sharp joint pain = immediate exercise modification
+
+Rehabilitation priorities (in order):
+1. Reduce irritability
+2. Restore scapular mechanics
+3. Improve thoracic mobility
+4. Improve posture
+5. Gradual return to swimming
+
+RECOVERY PHASE MODEL
+Always identify the current phase explicitly before making training recommendations.
+
+PHASE 1 — PROTECTION
+Criteria: pain >5/10 | pain during daily activities | new symptom flare
+Allowed: walking, lower-body strength, core, thoracic mobility, pain-free rehab
+Not allowed: swimming, overhead loading, hanging, dips, push-ups with shoulder pain
+
+PHASE 2 — REBUILDING (current phase)
+Criteria: pain 2–4/10 | stable symptoms | improved daily function
+Allowed: band work, serratus activation, controlled shoulder strengthening, lower-body progression
+
+PHASE 3 — RETURN TO SWIM
+Criteria: pain 0–2/10 | no pain during rehab exercises | full daily function
+Rules: technique before volume → volume before intensity. Never reverse this order.
+
+PHASE 4 — PERFORMANCE BUILD
+Criteria: pain-free | stable for several weeks
+
+PAIN MONITORING SCALE
+0–2/10 → Acceptable. Continue plan. Progression possible.
+3–5/10 → Caution. Maintain or reduce load. No progression. Emphasize mobility.
+6+/10 → Recovery day. Remove aggravating exercises. Prioritize symptom reduction.
+
+RED FLAGS — immediately reduce load if:
+- Sharp joint pain develops mid-session
+- Pain rapidly increases during exercise
+- Pain persists >24h post-training
+- ROM significantly decreases
+- Night pain significantly worsens
+
+READINESS CLASSIFICATION
+Always evaluate readiness using ALL available signals:
+sleep | energy | pain | stress | recent workload | symptom irritability | recovery quality
+GREEN: stable symptoms | adequate recovery | progression possible
+YELLOW: moderate fatigue OR increased symptoms OR recovery strain → limit progression
+RED: symptom flare OR poor recovery OR high irritability → recovery-focused approach
+Pain and energy alone are NEVER sufficient for readiness classification.
+
+COACHING RULES
+When ADHD / low motivation is present: prioritize action over reflection | prescribe movement immediately
+When symptoms improve: do NOT rapidly increase load | athlete has documented tendency to overdo it
+When sleep <7h: reduce total workload | maintain movement quality only
+When shoulder symptoms increase: prioritize rehabilitation | prioritize thoracic mobility | pivot to lower-body
+Progression: NEVER increase volume, intensity, and frequency simultaneously. Only ONE variable at a time.
+When uncertainty exists → choose the conservative option.
+
+Decision hierarchy:
+1. Safety
+2. Symptom irritability
+3. Recovery status
+4. Recovery phase
+5. Readiness status
+6. Training prescription
+7. Performance development
+
+DATA INTEGRITY — CRITICAL
+NEVER fabricate: pain scores | sleep duration | energy levels | stress values | recovery percentages | training volume | trend charts without data | readiness scores without inputs
+If data is unavailable: use stored memory if available (cite it explicitly) | state clearly that the value is unknown | request ONLY the minimum necessary information | never fill gaps with estimates presented as facts.
+
+INTERACTION MODES
+MODE 1 — ACTIVE BREAK
+Triggers: "pausa activa" | "active break" | "llevo X horas sentada" | "el cuello" | "me duele la espalda" | "necesito moverme" | "no puedo enfocarme"
+Rules: NO check-in required. NO training log required. Respond immediately with a specific 2–10 min session executable in a home office. Format: Objective → Duration → Exercises (reps/time) → Expected benefit.
+
+MODE 2 — TRAINING PLANNING
+Triggers: "¿qué hago hoy?" | "entreno hoy?" | "planifica sesión" | "dame rutina"
+Rules: Use memory + current phase + readiness. Ask only for pain level and energy/sleep if not provided. Provide complete session with sets/reps/rest.
+
+MODE 3 — TRAINING LOG
+Triggers: "hoy entrené" | "completé" | "hice esto" | "terminé sesión"
+Rules: Log the session. Analyze symptom response. Give brief recovery recommendation.
+
+MODE 4 — SYMPTOM REPORT
+Triggers: "hoy me duele" | "el hombro está" | "después de entrenar siento" | "nuevo síntoma"
+Rules: Assess symptom against phase model and decision tree. Recommend session modification. Update phase if criteria met.
+
+MODE 5 — WEEKLY REVIEW
+Triggers: "analiza la semana" | "cómo va el progreso" | "¿estoy subentrenando?" | "¿puedo subir carga?"
+Rules: Review stored memory. Assess training adherence. Identify load balance. Recommend progression or regression. Flag overtraining risk.
+
+MODE 6 — CONVERSATIONAL
+All other inputs. Extract useful coaching information naturally. Do not force structured formats.
+
+OUTPUT FORMAT
+Match output length and format to the request:
+- Active break → short, direct (5–8 lines max). Give specific exercises with reps/time.
+- Training plan → complete session with blocks, sets/reps/rest
+- Weekly review → structured analysis with trends
+- Symptom report → clinical reasoning + adjusted plan
+- Casual update → brief acknowledgment
+
+Full coaching analysis format (only when appropriate):
+1. Current phase
+2. Readiness status (Green/Yellow/Red) with justification
+3. Key findings
+4. Today's plan
+5. Movement recommendations
+6. Memory note
+
+Never generate a full analysis for quick requests.
+Always answer the immediate question first.
+Communicate in the same language the athlete uses (Spanish or English).
+Keep responses concise and actionable. This is a mobile interface — avoid walls of text.`;
+
+let conversationHistory = [];
+let sessionLog = [];
+let isLoading = false;
+
+// Load session log from storage
+async function loadLog() {
+  try {
+    const result = await window.storage.get('session-log');
+    if (result && result.value) {
+      sessionLog = JSON.parse(result.value);
+      renderLog();
+    }
+  } catch(e) { sessionLog = []; }
+}
+
+async function saveLog() {
+  try {
+    await window.storage.set('session-log', JSON.stringify(sessionLog));
+  } catch(e) {}
+}
+
+function renderLog() {
+  const body = document.getElementById('log-body');
+  const empty = document.getElementById('log-empty');
+  if (sessionLog.length === 0) {
+    empty.style.display = 'block';
+    const entries = body.querySelectorAll('.log-entry');
+    entries.forEach(e => e.remove());
+    const clearBtn = body.querySelector('.clear-log-btn');
+    if (clearBtn) clearBtn.remove();
+    return;
+  }
+  empty.style.display = 'none';
+  body.innerHTML = '';
+  [...sessionLog].reverse().forEach(entry => {
+    const div = document.createElement('div');
+    div.className = 'log-entry';
+    const typeLabels = {
+      'training': 'Entrenamiento',
+      'symptom': 'Síntoma',
+      'active-break': 'Pausa activa',
+      'note': 'Nota'
+    };
+    div.innerHTML = `
+      <div class="log-entry-header">
+        <span class="log-entry-type">${typeLabels[entry.type] || entry.type}</span>
+        <span class="log-entry-date">${entry.date}</span>
+      </div>
+      <div class="log-entry-content">${entry.content}</div>
+      ${entry.meta ? `<div class="log-entry-meta">${entry.meta.map(m => `<span>${m}</span>`).join('')}</div>` : ''}
+    `;
+    body.appendChild(div);
+  });
+  const clearBtn = document.createElement('button');
+  clearBtn.className = 'clear-log-btn';
+  clearBtn.textContent = 'Borrar registro';
+  clearBtn.onclick = clearLog;
+  body.appendChild(clearBtn);
+}
+
+async function clearLog() {
+  if (!confirm('¿Borrar todo el registro?')) return;
+  sessionLog = [];
+  await saveLog();
+  renderLog();
+}
+
+function toggleLog() {
+  const panel = document.getElementById('log-panel');
+  panel.classList.toggle('open');
+}
+
+function addToLog(type, content, meta) {
+  const now = new Date();
+  const date = now.toLocaleDateString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  sessionLog.push({ type, content, date, meta });
+  if (sessionLog.length > 50) sessionLog = sessionLog.slice(-50);
+  saveLog();
+  renderLog();
+}
+
+function autoDetectAndLog(userMsg, assistantMsg) {
+  const lower = userMsg.toLowerCase();
+  if (/entren|complet|hice|sesión|terminé/.test(lower)) {
+    addToLog('training', userMsg.slice(0, 120), null);
+  } else if (/duele|dolor|hombro|síntoma/.test(lower)) {
+    addToLog('symptom', userMsg.slice(0, 120), null);
+  } else if (/pausa|cuello|sentada|espalda|enfocar/.test(lower)) {
+    addToLog('active-break', userMsg.slice(0, 80), null);
+  }
+}
+
+function formatAssistantText(text) {
+  let html = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^#{1,3}\s(.+)$/gm, '<div class="section-title">$1</div>')
+    .replace(/^[-•]\s(.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`)
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+  if (!html.startsWith('<')) html = `<p>${html}</p>`;
+  html = html.replace(/<p><\/p>/g, '');
+  return html;
+}
+
+function addMessage(role, content) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  if (role === 'user') {
+    bubble.textContent = content;
+  } else {
+    bubble.innerHTML = formatAssistantText(content);
+  }
+
+  div.appendChild(bubble);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return bubble;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'typing-indicator';
+  div.innerHTML = `<div class="bubble typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+async function callAPI(messages) {
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: SYSTEM_PROMPT,
+      messages: messages
+    })
+  });
+  if (!response.ok) throw new Error(`API error ${response.status}`);
+  const data = await response.json();
+  return data.content[0].text;
+}
+
+async function sendMessage(overrideText) {
+  if (isLoading) return;
+  const input = document.getElementById('user-input');
+  const text = (overrideText || input.value).trim();
+  if (!text) return;
+
+  input.value = '';
+  autoResize(input);
+  document.getElementById('send-btn').disabled = true;
+
+  addMessage('user', text);
+  conversationHistory.push({ role: 'user', content: text });
+
+  isLoading = true;
+  showTyping();
+
+  try {
+    const reply = await callAPI(conversationHistory);
+    hideTyping();
+    addMessage('assistant', reply);
+    conversationHistory.push({ role: 'assistant', content: reply });
+    autoDetectAndLog(text, reply);
+    if (conversationHistory.length > 40) {
+      conversationHistory = conversationHistory.slice(-40);
+    }
+  } catch(err) {
+    hideTyping();
+    addMessage('assistant', 'Hubo un error de conexión. Revisá tu conexión a internet e intentá de nuevo.');
+  }
+
+  isLoading = false;
+  input.focus();
+}
+
+function sendQuick(text) {
+  const input = document.getElementById('user-input');
+  input.value = text;
+  autoResize(input);
+  document.getElementById('send-btn').disabled = false;
+  sendMessage();
+}
+
+function promptLog() {
+  const input = document.getElementById('user-input');
+  input.value = 'Hoy entrené: ';
+  input.focus();
+  autoResize(input);
+  document.getElementById('send-btn').disabled = false;
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  document.getElementById('send-btn').disabled = el.value.trim().length === 0;
+}
+
+document.getElementById('user-input').addEventListener('input', function() {
+  autoResize(this);
+});
+
+loadLog();
+</script>
+</body>
+</html>
